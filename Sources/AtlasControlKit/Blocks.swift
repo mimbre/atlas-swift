@@ -435,6 +435,32 @@ public struct PlanBlock: Codable, Sendable, Equatable {
     }
 }
 
+/// The props of the block `unknown`.
+public struct UnknownBlock: Codable, Sendable, Equatable {
+    public var title: String?
+    public var text: String?
+    public var lines: [String]?
+
+    public init(title: String? = nil, text: String? = nil, lines: [String]? = nil) {
+        self.title = title
+        self.text = text
+        self.lines = lines
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        title = try? c.decodeIfPresent(String.self, forKey: .title)
+        text = try? c.decodeIfPresent(String.self, forKey: .text)
+        lines = try? c.decodeIfPresent([String].self, forKey: .lines)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case title
+        case text
+        case lines
+    }
+}
+
 /// The props of the block `console_action`.
 public struct ConsoleActionBlock: Codable, Sendable, Equatable {
     public var label: String?
@@ -494,6 +520,7 @@ public struct Block: Codable, Sendable, Equatable {
         case form(FormBlock)
         case confirm(ConfirmBlock)
         case plan(PlanBlock)
+        case unknown(UnknownBlock)
         case consoleAction(ConsoleActionBlock)
         case fallback(Fallback)
     }
@@ -519,6 +546,7 @@ public struct Block: Codable, Sendable, Equatable {
         case .form: "form"
         case .confirm: "confirm"
         case .plan: "plan"
+        case .unknown: "unknown"
         case .consoleAction: "console_action"
         case .fallback(let fallback): fallback.type
         }
@@ -547,6 +575,7 @@ public struct Block: Codable, Sendable, Equatable {
             case "form": content = .form(try props.decode(FormBlock.self))
             case "confirm": content = .confirm(try props.decode(ConfirmBlock.self))
             case "plan": content = .plan(try props.decode(PlanBlock.self))
+            case "unknown": content = .unknown(try props.decode(UnknownBlock.self))
             case "console_action": content = .consoleAction(try props.decode(ConsoleActionBlock.self))
             default: content = .fallback(Fallback(type: type, reason: .unknownType, raw: raw))
             }
@@ -574,6 +603,7 @@ public struct Block: Codable, Sendable, Equatable {
         case .form(let props): try BlockWire(id: id, type: "form", props: props).encode(to: encoder)
         case .confirm(let props): try BlockWire(id: id, type: "confirm", props: props).encode(to: encoder)
         case .plan(let props): try BlockWire(id: id, type: "plan", props: props).encode(to: encoder)
+        case .unknown(let props): try BlockWire(id: id, type: "unknown", props: props).encode(to: encoder)
         case .consoleAction(let props): try BlockWire(id: id, type: "console_action", props: props).encode(to: encoder)
         case .fallback(let fallback): try fallback.raw.encode(to: encoder)
         }
