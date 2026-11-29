@@ -22,11 +22,11 @@ final class ContractTests: XCTestCase {
     }
 
     func test_version() {
-        XCTAssertEqual(Contract.version, "0.49.0")
+        XCTAssertEqual(Contract.version, "0.51.0")
     }
 
     func test_block_list_decodes_and_round_trips() throws {
-        for text in [##"{"id":"b1","props":{"rows":[{"label":"label 1","to":"to 1"}]},"type":"list"}"##, ##"{"id":"b1","props":{"actions":[{"button":"button 1","help":"help 1","icon":"icon 1","key":"key 1","label":"label 1","page":true,"submit_to":{"endpoint":"endpoint 1","params":{"k":"params 1"}},"to":"to 1"}],"aside":"aside 1","empty":"empty 1","rows":[{"detail":"detail 1","icon":"icon 1","id":"id 1","key":"key 1","kind":"kind 1","label":"label 1","links":[{"key":"key 1","label":"label 1","url":"url 1"}],"pending":true,"since":"since 1","to":"to 1","tone":"tone 1"}],"title":"title 1"},"type":"list"}"##] {
+        for text in [##"{"id":"b1","props":{"rows":[{"label":"label 1","to":"to 1"}]},"type":"list"}"##, ##"{"id":"b1","props":{"actions":[{"button":"button 1","help":"help 1","icon":"icon 1","key":"key 1","label":"label 1","page":true,"submit_to":{"endpoint":"endpoint 1","params":{"k":"params 1"}},"to":"to 1"}],"aside":"aside 1","empty":"empty 1","rows":[{"detail":"detail 1","icon":"icon 1","id":"id 1","key":"key 1","kind":"kind 1","label":"label 1","links":[{"key":"key 1","label":"label 1","url":"url 1"}],"pending":true,"since":"since 1","to":"to 1","tone":"tone 1","unread":true}],"title":"title 1"},"type":"list"}"##] {
             let block = try decode(Block.self, text)
             guard case .list = block.content else { return XCTFail("list fell back: \(block.content)") }
             XCTAssertEqual(block.type, "list")
@@ -699,6 +699,20 @@ final class ContractTests: XCTestCase {
         try assertRoundTrip(request, text)
     }
 
+    func test_control_request_inbox_entries_decodes_and_round_trips() throws {
+        let text = ##"{"id":"id 1","op":"inbox_entries"}"##
+        let request = try decode(ControlRequest.self, text)
+        guard case .inboxEntries = request else { return XCTFail("decoded as \(request)") }
+        try assertRoundTrip(request, text)
+    }
+
+    func test_control_request_inbox_viewed_decodes_and_round_trips() throws {
+        let text = ##"{"key":"key 1","kind":"kind 1","occurrences":["occurrences 1"],"op":"inbox_viewed"}"##
+        let request = try decode(ControlRequest.self, text)
+        guard case .inboxViewed = request else { return XCTFail("decoded as \(request)") }
+        try assertRoundTrip(request, text)
+    }
+
     func test_control_request_open_decodes_and_round_trips() throws {
         let text = ##"{"op":"open","to":"to 1"}"##
         let request = try decode(ControlRequest.self, text)
@@ -867,6 +881,27 @@ final class ContractTests: XCTestCase {
         try assertRoundTrip(message, text)
     }
 
+    func test_control_message_inbox_entries_result_decodes_and_round_trips() throws {
+        let text = ##"{"entries":[{"active":true,"environment":"environment 1","key":"key 1","origin":"origin 1","read":true,"scope":"scope 1","started_at":"started_at 1","subject_key":"subject_key 1","subject_kind":"subject_kind 1","viewer":"viewer 1"}],"id":"id 1","op":"inbox_entries"}"##
+        let message = try decode(ControlMessage.self, text)
+        guard case .inboxEntriesResult = message else { return XCTFail("decoded as \(message)") }
+        try assertRoundTrip(message, text)
+    }
+
+    func test_control_message_inbox_entries_error_decodes_and_round_trips() throws {
+        let text = ##"{"error":"error 1","id":"id 1","op":"inbox_entries"}"##
+        let message = try decode(ControlMessage.self, text)
+        guard case .inboxEntriesError = message else { return XCTFail("decoded as \(message)") }
+        try assertRoundTrip(message, text)
+    }
+
+    func test_control_message_inbox_viewed_decodes_and_round_trips() throws {
+        let text = ##"{"op":"inbox_viewed","result":"result 1"}"##
+        let message = try decode(ControlMessage.self, text)
+        guard case .inboxViewed = message else { return XCTFail("decoded as \(message)") }
+        try assertRoundTrip(message, text)
+    }
+
     func test_control_message_page_open_decodes_and_round_trips() throws {
         let text = ##"{"actions_revision":"actions_revision 1","at":"at 1","back":"back 1","blocks":[{"id":"b1","props":{"rows":[{"label":"label 1","to":"to 1"}]},"type":"list"}],"count":"count 1","markup":[{"end":"b1","kind":"legend","props":{"context":"context 1","title":"title 1"},"start":"b1"}],"op":"page","path":"path 1","position":7,"reason":"open","refused":[],"title":"title 1"}"##
         let message = try decode(ControlMessage.self, text)
@@ -1017,6 +1052,204 @@ final class ContractTests: XCTestCase {
         for text in [##"{"at":"at 1","op":"notice","tone":"tone 1"}"##, ##"{"at":"at 1","op":"notice","text":1,"tone":"tone 1"}"##] {
             guard case .notice(let message) = try decode(SteerMessage.self, text) else { return XCTFail("does not decode as notice") }
             XCTAssertNil(message.text)
+        }
+    }
+
+    func test_generated_model_coverage() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/generated.json")
+        let document = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
+        let fixtures = try XCTUnwrap(document?["fixtures"] as? [String: Any])
+        let entries = try XCTUnwrap(fixtures["models"] as? [[String: Any]])
+        XCTAssertEqual(entries.count, 85)
+        func check<T: Codable & Equatable>(_ type: T.Type, _ sample: [String: Any]) throws {
+            let data = try JSONSerialization.data(withJSONObject: sample)
+            let value = try JSONDecoder().decode(T.self, from: data)
+            let encoded = try JSONEncoder().encode(value)
+            XCTAssertEqual(try JSONDecoder().decode(JSONValue.self, from: encoded),
+                           try JSONDecoder().decode(JSONValue.self, from: data))
+        }
+        for entry in entries {
+            let name = try XCTUnwrap(entry["name"] as? String)
+            let variants = try XCTUnwrap(entry["variants"] as? [[String: Any]])
+            XCTAssertFalse(variants.isEmpty, "no samples for \(name)")
+            for variant in variants {
+                let sample = try XCTUnwrap(variant["props"] as? [String: Any])
+                switch name {
+            case "runtime_machine":
+                try check(RuntimeMachineModel.self, sample)
+            case "runtime_machine_status_options":
+                try check(RuntimeMachineStatusOptionsModel.self, sample)
+            case "runtime_discovery_options":
+                try check(RuntimeDiscoveryOptionsModel.self, sample)
+            case "runtime_machine_availability":
+                try check(RuntimeMachineAvailabilityModel.self, sample)
+            case "runtime_machine_boot":
+                try check(RuntimeMachineBootModel.self, sample)
+            case "runtime_machine_boot_receipt":
+                try check(RuntimeMachineBootReceiptModel.self, sample)
+            case "runtime_machine_capabilities":
+                try check(RuntimeMachineCapabilitiesModel.self, sample)
+            case "runtime_machine_status":
+                try check(RuntimeMachineStatusModel.self, sample)
+            case "runtime_worker":
+                try check(RuntimeWorkerModel.self, sample)
+            case "runtime_execution":
+                try check(RuntimeExecutionModel.self, sample)
+            case "runtime_output_stream":
+                try check(RuntimeOutputStreamModel.self, sample)
+            case "runtime_output_event":
+                try check(RuntimeOutputEventModel.self, sample)
+            case "runtime_output_reset":
+                try check(RuntimeOutputResetModel.self, sample)
+            case "runtime_controls":
+                try check(RuntimeControlsModel.self, sample)
+            case "runtime_harness_capabilities":
+                try check(RuntimeHarnessCapabilitiesModel.self, sample)
+            case "runtime_capabilities":
+                try check(RuntimeCapabilitiesModel.self, sample)
+            case "runtime_turn":
+                try check(RuntimeTurnModel.self, sample)
+            case "runtime_status":
+                try check(RuntimeStatusModel.self, sample)
+            case "runtime_error":
+                try check(RuntimeErrorModel.self, sample)
+            case "runtime_attachment_options":
+                try check(RuntimeAttachmentOptionsModel.self, sample)
+            case "runtime_attachment_capabilities":
+                try check(RuntimeAttachmentCapabilitiesModel.self, sample)
+            case "worker_descriptor":
+                try check(WorkerDescriptorModel.self, sample)
+            case "worker_guidance_availability":
+                try check(WorkerGuidanceAvailabilityModel.self, sample)
+            case "worker_output_availability":
+                try check(WorkerOutputAvailabilityModel.self, sample)
+            case "worker_view":
+                try check(WorkerViewModel.self, sample)
+            case "worker_guidance_input":
+                try check(WorkerGuidanceInputModel.self, sample)
+            case "worker_receipt_projection":
+                try check(WorkerReceiptProjectionModel.self, sample)
+            case "worker_interaction":
+                try check(WorkerInteractionModel.self, sample)
+            case "worker_receipt":
+                try check(WorkerReceiptModel.self, sample)
+            case "worker_error":
+                try check(WorkerErrorModel.self, sample)
+            case "worker_inspect_request":
+                try check(WorkerInspectRequestModel.self, sample)
+            case "worker_inspect_result":
+                try check(WorkerInspectResultModel.self, sample)
+            case "worker_submit_request":
+                try check(WorkerSubmitRequestModel.self, sample)
+            case "worker_submit_result":
+                try check(WorkerSubmitResultModel.self, sample)
+            case "worker_query_request":
+                try check(WorkerQueryRequestModel.self, sample)
+            case "worker_query_result":
+                try check(WorkerQueryResultModel.self, sample)
+            case "worker_history_request":
+                try check(WorkerHistoryRequestModel.self, sample)
+            case "worker_history_result":
+                try check(WorkerHistoryResultModel.self, sample)
+            case "worker_receipts_request":
+                try check(WorkerReceiptsRequestModel.self, sample)
+            case "worker_receipts_result":
+                try check(WorkerReceiptsResultModel.self, sample)
+            case "worker_output_error":
+                try check(WorkerOutputErrorModel.self, sample)
+            case "worker_output_subscribe_request":
+                try check(WorkerOutputSubscribeRequestModel.self, sample)
+            case "worker_output_subscribe_result":
+                try check(WorkerOutputSubscribeResultModel.self, sample)
+            case "worker_output_next_request":
+                try check(WorkerOutputNextRequestModel.self, sample)
+            case "worker_output_next_result":
+                try check(WorkerOutputNextResultModel.self, sample)
+            case "worker_output_unsubscribe_request":
+                try check(WorkerOutputUnsubscribeRequestModel.self, sample)
+            case "worker_output_unsubscribe_result":
+                try check(WorkerOutputUnsubscribeResultModel.self, sample)
+            case "inbox_entry":
+                try check(InboxEntryModel.self, sample)
+            case "inbox_entries_request":
+                try check(InboxEntriesRequestModel.self, sample)
+            case "inbox_entries_result":
+                try check(InboxEntriesResultModel.self, sample)
+            case "inbox_entries_error":
+                try check(InboxEntriesErrorModel.self, sample)
+            case "inbox_viewed_request":
+                try check(InboxViewedRequestModel.self, sample)
+            case "inbox_viewed_result":
+                try check(InboxViewedResultModel.self, sample)
+            case "action":
+                try check(ActionModel.self, sample)
+            case "instruction_line":
+                try check(InstructionLineModel.self, sample)
+            case "clause":
+                try check(ClauseModel.self, sample)
+            case "panel_item":
+                try check(PanelItemModel.self, sample)
+            case "check":
+                try check(CheckModel.self, sample)
+            case "box":
+                try check(BoxModel.self, sample)
+            case "panel_answer":
+                try check(PanelAnswerModel.self, sample)
+            case "link":
+                try check(LinkModel.self, sample)
+            case "row":
+                try check(RowModel.self, sample)
+            case "group":
+                try check(GroupModel.self, sample)
+            case "origin":
+                try check(OriginModel.self, sample)
+            case "pair":
+                try check(PairModel.self, sample)
+            case "choice":
+                try check(ChoiceModel.self, sample)
+            case "input_condition":
+                try check(InputConditionModel.self, sample)
+            case "input":
+                try check(InputModel.self, sample)
+            case "call":
+                try check(CallModel.self, sample)
+            case "step":
+                try check(StepModel.self, sample)
+            case "console_operation":
+                try check(ConsoleOperationModel.self, sample)
+            case "console_scope":
+                try check(ConsoleScopeModel.self, sample)
+            case "shell_tab":
+                try check(ShellTabModel.self, sample)
+            case "boot_request":
+                try check(BootRequestModel.self, sample)
+            case "shell":
+                try check(ShellModel.self, sample)
+            case "boot_error":
+                try check(BootErrorModel.self, sample)
+            case "hello":
+                try check(HelloModel.self, sample)
+            case "welcome":
+                try check(WelcomeModel.self, sample)
+            case "bye":
+                try check(ByeModel.self, sample)
+            case "notice":
+                try check(NoticeModel.self, sample)
+            case "turn_context":
+                try check(TurnContextModel.self, sample)
+            case "turn_outcome":
+                try check(TurnOutcomeModel.self, sample)
+            case "ask":
+                try check(AskModel.self, sample)
+            case "run_step":
+                try check(RunStepModel.self, sample)
+            case "run":
+                try check(RunModel.self, sample)
+                default: XCTFail("unknown generated model \(name)")
+                }
+            }
         }
     }
 }

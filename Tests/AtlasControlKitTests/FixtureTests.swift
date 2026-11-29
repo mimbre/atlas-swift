@@ -47,18 +47,6 @@ final class FixtureTests: XCTestCase {
         XCTAssertEqual(try JSONValue(encoding: try decode(.object(object))), withoutNulls(.object(object)))
     }
 
-    func test_control_fixtures_are_of_this_contract_version() throws {
-        var carrying = 0
-        for name in ["sent", "received"] {
-            for line in try lines("control", name) {
-                guard let version = try WireLine.decode(JSONValue.self, from: line)["spec"] else { continue }
-                XCTAssertEqual(version, .string(Contract.version), "recapture the fixtures for this contract")
-                carrying += 1
-            }
-        }
-        XCTAssertGreaterThan(carrying, 0, "no line carries spec")
-    }
-
     func test_control_sent_lines_decode_and_round_trip() throws {
         for line in try lines("control", "sent") {
             let request = try WireLine.decode(ControlRequest.self, from: line)

@@ -206,6 +206,38 @@ public struct BootRequest: Codable, Sendable, Equatable {
 }
 
 /// The fields of a message (its selectors are the case's).
+public struct InboxEntriesRequest: Codable, Sendable, Equatable {
+    public var id: String
+
+    public init(id: String) {
+        self.id = id
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id
+    }
+}
+
+/// The fields of a message (its selectors are the case's).
+public struct InboxViewedRequest: Codable, Sendable, Equatable {
+    public var key: String
+    public var kind: String
+    public var occurrences: [String]
+
+    public init(key: String, kind: String, occurrences: [String]) {
+        self.key = key
+        self.kind = kind
+        self.occurrences = occurrences
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case key
+        case kind
+        case occurrences
+    }
+}
+
+/// The fields of a message (its selectors are the case's).
 public struct OpenRequest: Codable, Sendable, Equatable {
     public var to: String
 
@@ -786,6 +818,68 @@ public struct BootErrorMessage: Codable, Sendable, Equatable {
 }
 
 /// The fields of a message (its selectors are the case's).
+public struct InboxEntriesResultMessage: Codable, Sendable, Equatable {
+    public var entries: [InboxEntryModel]?
+    public var id: String?
+
+    public init(entries: [InboxEntryModel]? = nil, id: String? = nil) {
+        self.entries = entries
+        self.id = id
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        entries = try? c.decodeIfPresent([InboxEntryModel].self, forKey: .entries)
+        id = try? c.decodeIfPresent(String.self, forKey: .id)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case entries
+        case id
+    }
+}
+
+/// The fields of a message (its selectors are the case's).
+public struct InboxEntriesErrorMessage: Codable, Sendable, Equatable {
+    public var error: String?
+    public var id: String?
+
+    public init(error: String? = nil, id: String? = nil) {
+        self.error = error
+        self.id = id
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        error = try? c.decodeIfPresent(String.self, forKey: .error)
+        id = try? c.decodeIfPresent(String.self, forKey: .id)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case error
+        case id
+    }
+}
+
+/// The fields of a message (its selectors are the case's).
+public struct InboxViewedMessage: Codable, Sendable, Equatable {
+    public var result: String?
+
+    public init(result: String? = nil) {
+        self.result = result
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        result = try? c.decodeIfPresent(String.self, forKey: .result)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case result
+    }
+}
+
+/// The fields of a message (its selectors are the case's).
 public struct PageMessage: Codable, Sendable, Equatable {
     public var actionsRevision: String?
     public var at: String?
@@ -1023,6 +1117,8 @@ public enum ControlRequest: Codable, Sendable, Equatable {
     case workerOutputNext(WorkerOutputNextRequest)
     case workerOutputUnsubscribe(WorkerOutputUnsubscribeRequest)
     case boot(BootRequest)
+    case inboxEntries(InboxEntriesRequest)
+    case inboxViewed(InboxViewedRequest)
     case `open`(OpenRequest)
     case submit(SubmitRequest)
     case hello(HelloRequest)
@@ -1042,6 +1138,8 @@ public enum ControlRequest: Codable, Sendable, Equatable {
         if Selector(literals: ["channel": "control", "op": "worker_output_next", "version": "0.1.0"], present: [], absent: []).matches(object) { self = .workerOutputNext(try raw.decode(WorkerOutputNextRequest.self)); return }
         if Selector(literals: ["channel": "control", "op": "worker_output_unsubscribe", "version": "0.1.0"], present: [], absent: []).matches(object) { self = .workerOutputUnsubscribe(try raw.decode(WorkerOutputUnsubscribeRequest.self)); return }
         if Selector(literals: ["op": "boot"], present: [], absent: []).matches(object) { self = .boot(try raw.decode(BootRequest.self)); return }
+        if Selector(literals: ["op": "inbox_entries"], present: [], absent: []).matches(object) { self = .inboxEntries(try raw.decode(InboxEntriesRequest.self)); return }
+        if Selector(literals: ["op": "inbox_viewed"], present: [], absent: []).matches(object) { self = .inboxViewed(try raw.decode(InboxViewedRequest.self)); return }
         if Selector(literals: ["op": "open"], present: [], absent: []).matches(object) { self = .`open`(try raw.decode(OpenRequest.self)); return }
         if Selector(literals: ["op": "submit"], present: [], absent: []).matches(object) { self = .submit(try raw.decode(SubmitRequest.self)); return }
         if Selector(literals: ["op": "hello"], present: [], absent: []).matches(object) { self = .hello(try raw.decode(HelloRequest.self)); return }
@@ -1062,6 +1160,8 @@ public enum ControlRequest: Codable, Sendable, Equatable {
         case .workerOutputNext(let fields): try Envelope.encode(fields, literals: ["channel": "control", "op": "worker_output_next", "version": "0.1.0"], to: encoder)
         case .workerOutputUnsubscribe(let fields): try Envelope.encode(fields, literals: ["channel": "control", "op": "worker_output_unsubscribe", "version": "0.1.0"], to: encoder)
         case .boot(let fields): try Envelope.encode(fields, literals: ["op": "boot"], to: encoder)
+        case .inboxEntries(let fields): try Envelope.encode(fields, literals: ["op": "inbox_entries"], to: encoder)
+        case .inboxViewed(let fields): try Envelope.encode(fields, literals: ["op": "inbox_viewed"], to: encoder)
         case .`open`(let fields): try Envelope.encode(fields, literals: ["op": "open"], to: encoder)
         case .submit(let fields): try Envelope.encode(fields, literals: ["op": "submit"], to: encoder)
         case .hello(let fields): try Envelope.encode(fields, literals: ["op": "hello"], to: encoder)
@@ -1092,6 +1192,9 @@ public enum ControlMessage: Codable, Sendable, Equatable {
     case workerOutputUnsubscribeError(WorkerOutputUnsubscribeErrorMessage)
     case bootShell(BootShellMessage)
     case bootError(BootErrorMessage)
+    case inboxEntriesResult(InboxEntriesResultMessage)
+    case inboxEntriesError(InboxEntriesErrorMessage)
+    case inboxViewed(InboxViewedMessage)
     case pageOpen(PageMessage)
     case pageStored(PageMessage)
     case pageRefused(PageMessage)
@@ -1181,6 +1284,18 @@ public enum ControlMessage: Codable, Sendable, Equatable {
             do { self = .bootError(try raw.decode(BootErrorMessage.self)) } catch { self = .undecodable(raw, Fallback.Reason(error)) }
             return
         }
+        if Selector(literals: ["op": "inbox_entries"], present: [], absent: ["error"]).matches(object) {
+            do { self = .inboxEntriesResult(try raw.decode(InboxEntriesResultMessage.self)) } catch { self = .undecodable(raw, Fallback.Reason(error)) }
+            return
+        }
+        if Selector(literals: ["op": "inbox_entries"], present: ["error"], absent: []).matches(object) {
+            do { self = .inboxEntriesError(try raw.decode(InboxEntriesErrorMessage.self)) } catch { self = .undecodable(raw, Fallback.Reason(error)) }
+            return
+        }
+        if Selector(literals: ["op": "inbox_viewed"], present: [], absent: []).matches(object) {
+            do { self = .inboxViewed(try raw.decode(InboxViewedMessage.self)) } catch { self = .undecodable(raw, Fallback.Reason(error)) }
+            return
+        }
         if Selector(literals: ["op": "page", "reason": "open"], present: [], absent: []).matches(object) {
             do { self = .pageOpen(try raw.decode(PageMessage.self)) } catch { self = .undecodable(raw, Fallback.Reason(error)) }
             return
@@ -1248,6 +1363,9 @@ public enum ControlMessage: Codable, Sendable, Equatable {
         case .workerOutputUnsubscribeError(let fields): try Envelope.encode(fields, literals: ["channel": "control", "op": "worker_output_unsubscribe_error", "version": "0.1.0"], to: encoder)
         case .bootShell(let fields): try Envelope.encode(fields, literals: ["op": "boot"], to: encoder)
         case .bootError(let fields): try Envelope.encode(fields, literals: ["op": "boot"], to: encoder)
+        case .inboxEntriesResult(let fields): try Envelope.encode(fields, literals: ["op": "inbox_entries"], to: encoder)
+        case .inboxEntriesError(let fields): try Envelope.encode(fields, literals: ["op": "inbox_entries"], to: encoder)
+        case .inboxViewed(let fields): try Envelope.encode(fields, literals: ["op": "inbox_viewed"], to: encoder)
         case .pageOpen(let fields): try Envelope.encode(fields, literals: ["op": "page", "reason": "open"], to: encoder)
         case .pageStored(let fields): try Envelope.encode(fields, literals: ["op": "page", "reason": "stored"], to: encoder)
         case .pageRefused(let fields): try Envelope.encode(fields, literals: ["op": "page", "reason": "refused"], to: encoder)

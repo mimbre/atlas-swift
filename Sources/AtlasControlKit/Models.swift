@@ -1515,6 +1515,166 @@ public struct WorkerOutputUnsubscribeResultModel: Codable, Sendable, Equatable {
     }
 }
 
+/// The model `inbox_entry`.
+public struct InboxEntryModel: Codable, Sendable, Equatable {
+    public var key: String?
+    public var scope: String?
+    public var subjectKind: String?
+    public var subjectKey: String?
+    public var startedAt: String?
+    public var origin: String?
+    public var read: Bool?
+    public var environment: String?
+    public var active: Bool?
+    public var viewer: String?
+
+    public init(key: String? = nil, scope: String? = nil, subjectKind: String? = nil, subjectKey: String? = nil, startedAt: String? = nil, origin: String? = nil, read: Bool? = nil, environment: String? = nil, active: Bool? = nil, viewer: String? = nil) {
+        self.key = key
+        self.scope = scope
+        self.subjectKind = subjectKind
+        self.subjectKey = subjectKey
+        self.startedAt = startedAt
+        self.origin = origin
+        self.read = read
+        self.environment = environment
+        self.active = active
+        self.viewer = viewer
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        key = try? c.decodeIfPresent(String.self, forKey: .key)
+        scope = try? c.decodeIfPresent(String.self, forKey: .scope)
+        subjectKind = try? c.decodeIfPresent(String.self, forKey: .subjectKind)
+        subjectKey = try? c.decodeIfPresent(String.self, forKey: .subjectKey)
+        startedAt = try? c.decodeIfPresent(String.self, forKey: .startedAt)
+        origin = try? c.decodeIfPresent(String.self, forKey: .origin)
+        read = try? c.decodeIfPresent(Bool.self, forKey: .read)
+        environment = try? c.decodeIfPresent(String.self, forKey: .environment)
+        active = try? c.decodeIfPresent(Bool.self, forKey: .active)
+        viewer = try? c.decodeIfPresent(String.self, forKey: .viewer)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case key
+        case scope
+        case subjectKind = "subject_kind"
+        case subjectKey = "subject_key"
+        case startedAt = "started_at"
+        case origin
+        case read
+        case environment
+        case active
+        case viewer
+    }
+}
+
+/// The model `inbox_entries_request`.
+public struct InboxEntriesRequestModel: Codable, Sendable, Equatable {
+    public var id: String?
+
+    public init(id: String? = nil) {
+        self.id = id
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try? c.decodeIfPresent(String.self, forKey: .id)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id
+    }
+}
+
+/// The model `inbox_entries_result`.
+public struct InboxEntriesResultModel: Codable, Sendable, Equatable {
+    public var id: String?
+    public var entries: [InboxEntryModel]?
+
+    public init(id: String? = nil, entries: [InboxEntryModel]? = nil) {
+        self.id = id
+        self.entries = entries
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try? c.decodeIfPresent(String.self, forKey: .id)
+        entries = try? c.decodeIfPresent([InboxEntryModel].self, forKey: .entries)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case entries
+    }
+}
+
+/// The model `inbox_entries_error`.
+public struct InboxEntriesErrorModel: Codable, Sendable, Equatable {
+    public var id: String?
+    public var error: String?
+
+    public init(id: String? = nil, error: String? = nil) {
+        self.id = id
+        self.error = error
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try? c.decodeIfPresent(String.self, forKey: .id)
+        error = try? c.decodeIfPresent(String.self, forKey: .error)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case error
+    }
+}
+
+/// The model `inbox_viewed_request`.
+public struct InboxViewedRequestModel: Codable, Sendable, Equatable {
+    public var kind: String?
+    public var key: String?
+    public var occurrences: [String]?
+
+    public init(kind: String? = nil, key: String? = nil, occurrences: [String]? = nil) {
+        self.kind = kind
+        self.key = key
+        self.occurrences = occurrences
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try? c.decodeIfPresent(String.self, forKey: .kind)
+        key = try? c.decodeIfPresent(String.self, forKey: .key)
+        occurrences = try? c.decodeIfPresent([String].self, forKey: .occurrences)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case kind
+        case key
+        case occurrences
+    }
+}
+
+/// The model `inbox_viewed_result`.
+public struct InboxViewedResultModel: Codable, Sendable, Equatable {
+    public var result: String?
+
+    public init(result: String? = nil) {
+        self.result = result
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        result = try? c.decodeIfPresent(String.self, forKey: .result)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case result
+    }
+}
+
 /// The model `action`.
 public struct ActionModel: Codable, Sendable, Equatable {
     public var label: String?
@@ -1780,12 +1940,13 @@ public struct RowModel: Codable, Sendable, Equatable {
     public var links: [LinkModel]?
     public var key: String?
     public var pending: Bool?
+    public var unread: Bool?
     public var tone: String?
     public var since: String?
     public var kind: String?
     public var icon: String?
 
-    public init(id: String? = nil, label: String? = nil, detail: String? = nil, to: String? = nil, links: [LinkModel]? = nil, key: String? = nil, pending: Bool? = nil, tone: String? = nil, since: String? = nil, kind: String? = nil, icon: String? = nil) {
+    public init(id: String? = nil, label: String? = nil, detail: String? = nil, to: String? = nil, links: [LinkModel]? = nil, key: String? = nil, pending: Bool? = nil, unread: Bool? = nil, tone: String? = nil, since: String? = nil, kind: String? = nil, icon: String? = nil) {
         self.id = id
         self.label = label
         self.detail = detail
@@ -1793,6 +1954,7 @@ public struct RowModel: Codable, Sendable, Equatable {
         self.links = links
         self.key = key
         self.pending = pending
+        self.unread = unread
         self.tone = tone
         self.since = since
         self.kind = kind
@@ -1808,6 +1970,7 @@ public struct RowModel: Codable, Sendable, Equatable {
         links = try? c.decodeIfPresent([LinkModel].self, forKey: .links)
         key = try? c.decodeIfPresent(String.self, forKey: .key)
         pending = try? c.decodeIfPresent(Bool.self, forKey: .pending)
+        unread = try? c.decodeIfPresent(Bool.self, forKey: .unread)
         tone = try? c.decodeIfPresent(String.self, forKey: .tone)
         since = try? c.decodeIfPresent(String.self, forKey: .since)
         kind = try? c.decodeIfPresent(String.self, forKey: .kind)
@@ -1822,6 +1985,7 @@ public struct RowModel: Codable, Sendable, Equatable {
         case links
         case key
         case pending
+        case unread
         case tone
         case since
         case kind
