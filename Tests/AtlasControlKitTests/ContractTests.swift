@@ -22,7 +22,7 @@ final class ContractTests: XCTestCase {
     }
 
     func test_version() {
-        XCTAssertEqual(Contract.version, "0.51.0")
+        XCTAssertEqual(Contract.version, "0.52.0")
     }
 
     func test_block_list_decodes_and_round_trips() throws {
@@ -381,6 +381,21 @@ final class ContractTests: XCTestCase {
         let path = try Page.home.path(params)
         XCTAssertEqual(Page.match(path), PageMatch(page: .home, params: params))
         XCTAssertEqual(Page.home.template, "/")
+    }
+
+    func test_page_block_gallery_builds_and_matches_its_path() throws {
+        let params: [String: String] = [:]
+        let path = try Page.blockGallery.path(params)
+        XCTAssertEqual(Page.match(path), PageMatch(page: .blockGallery, params: params))
+        XCTAssertEqual(Page.blockGallery.template, "/_blocks")
+    }
+
+    func test_page_block_gallery_sample_builds_and_matches_its_path() throws {
+        let params: [String: String] = ["name": "v name/1", "variant": "v variant/1"]
+        let path = try Page.blockGallerySample.path(params)
+        XCTAssertEqual(Page.match(path), PageMatch(page: .blockGallerySample, params: params))
+        XCTAssertEqual(Page.blockGallerySample.template, "/_blocks/:name/:variant")
+        XCTAssertThrowsError(try Page.blockGallerySample.path([:])) { XCTAssertEqual($0 as? PathError, .missing(page: .blockGallerySample, param: "name")) }
     }
 
     func test_page_assigned_group_builds_and_matches_its_path() throws {

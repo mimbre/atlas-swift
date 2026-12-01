@@ -92,6 +92,8 @@ enum PathRules {
 /// The pages the contract lists: a client with a screen follows only these.
 public enum Page: String, CaseIterable, Sendable {
     case home
+    case blockGallery = "block_gallery"
+    case blockGallerySample = "block_gallery_sample"
     case assignedGroup = "assigned_group"
     case openForYou = "open_for_you"
     case openForYouGroup = "open_for_you_group"
@@ -129,6 +131,8 @@ public enum Page: String, CaseIterable, Sendable {
     public var template: String {
         switch self {
         case .home: "/"
+        case .blockGallery: "/_blocks"
+        case .blockGallerySample: "/_blocks/:name/:variant"
         case .assignedGroup: "/_assigned/:kind"
         case .openForYou: "/_open"
         case .openForYouGroup: "/_open/:subflow/:span"
