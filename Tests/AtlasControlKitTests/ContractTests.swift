@@ -22,7 +22,7 @@ final class ContractTests: XCTestCase {
     }
 
     func test_version() {
-        XCTAssertEqual(Contract.version, "0.52.0")
+        XCTAssertEqual(Contract.version, "0.53.0")
     }
 
     func test_block_list_decodes_and_round_trips() throws {
